@@ -32,7 +32,6 @@
     --accent: #446b79;
     --accent2: #8b552f;
     --desk: #bc8f65;
-    --desk2: #a97951;
     --surface: #fffdf8;
     --line: #ded8cc;
     --shadow: 0 18px 50px #34404a20;
@@ -56,7 +55,6 @@
     --accent: #82c6c2;
     --accent2: #e8ba77;
     --desk: #47301f;
-    --desk2: #302014;
     --surface: rgba(17,26,41,.92);
     --line: #344153;
     --shadow: 0 22px 70px #0009;
@@ -169,7 +167,7 @@
   .clip-moved {
     background: linear-gradient(130deg,#78a9d4,#527fa9);
     border-color: #b4d4f0;
-    color: #10263b;
+    color: #050f1b;
   }
 
   .clip-normal {
@@ -910,8 +908,6 @@
     opacity: 0;
     visibility: hidden;
     transition: opacity .25s,visibility .25s;
-    --origin-x: 50vw;
-    --origin-y: 50vh;
   }
 
   .detail-panel.open .dialog {
@@ -1547,8 +1543,6 @@
   }
 
   .vcs-app {
-    --nle-accent: #4a8790;
-    --nle-line: var(--line);
     color: var(--ink);
   }
 
@@ -1826,10 +1820,6 @@
 
   .clip-added {
     color: #071a10;
-  }
-
-  .clip-moved {
-    color: #050f1b;
   }
 
   .diff-stats.is-muted {
@@ -2533,37 +2523,24 @@
 }
 
 @media (pointer: coarse) {
-  .theme-toggle,
-  .mobile-tools button,
-  .links a,
-  .links .action,
-  .close,
-  .version-button,
-  .diff-switch,
-  .vcs-restore-top,
-  .vcs-edit-tools button,
-  .panel-actions .action,
-  .field-tab,
-  .focus-pill,
-  .paper-links a,
-  .credential-card a {
+  :where(html) :is(.theme-toggle, .mobile-tools button, .links a, .links .action, .close, .version-button, .diff-switch, .vcs-restore-top, .vcs-edit-tools button, .panel-actions .action, .field-tab, .focus-pill, .paper-links a, .credential-card a) {
     min-height: 44px;
   }
 
-  .obj {
+  :where(html) .obj {
     min-width: 44px;
     min-height: 44px;
   }
 
-  .track-lane {
+  :where(html) .track-lane {
     height: 54px;
   }
 
-  .timeline-clip {
+  :where(html) .timeline-clip {
     min-height: 44px;
   }
 
-  .close {
+  :where(html) .close {
     width: 44px;
     height: 44px;
   }
@@ -2816,7 +2793,7 @@
 
   function canMoveSelectedVcsClip(){
     const clip=getSelectedVcsClip();
-    if(!clip)return false;
+    if(!clip||clip.kind==='removed')return false;
     const track=vcsTracks.find(item=>item.clips.includes(clip));
     return clip.start>getPreviousVcsClipEnd(clip,track);
   }
