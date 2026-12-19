@@ -23,6 +23,10 @@
 </script>
 <style>
 /* Variables */
+  html {
+    overflow-x: clip;
+  }
+
   :root {
     color-scheme: light;
     --bg: #f3eee4;
@@ -118,17 +122,6 @@
   h4 {
     font-family: var(--font-display);
     letter-spacing: -.02em;
-  }
-
-  #mobileTheme svg {
-    width: 18px;
-    height: 18px;
-    display: block;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   .clip-name {
@@ -690,10 +683,6 @@
 
   .obj:focus-visible .hit-label {
     opacity: 1;
-  }
-
-  .mobile-tools {
-    display: none;
   }
 
   .obj:active {
@@ -1717,7 +1706,7 @@
     grid-template-columns: 106px minmax(0,1fr);
     gap: 10px;
     align-items: center;
-    min-height: 66px;
+    min-height: 70px;
     border-bottom: 1px solid color-mix(in srgb,var(--line) 70%,transparent);
   }
 
@@ -1749,7 +1738,7 @@
 
   .track-lane {
     position: relative;
-    height: 49px;
+    height: 58px;
     border: 1px solid color-mix(in srgb,var(--line) 74%,transparent);
     border-radius: 6px;
     background-color: color-mix(in srgb,var(--surface) 80%,var(--paper));
@@ -1774,11 +1763,43 @@
     padding: 4px 7px;
     border: 1px solid #599d70;
     border-radius: 5px;
-    background: linear-gradient(120deg,#75b782,#518d68);
-    color: #10291d;
+    background: #dce4e1;
+    border-color: #aab8b3;
+    color: #283a3f;
     text-align: left;
+    line-height: 1.2;
     cursor: pointer;
     transition: filter .16s,box-shadow .16s,opacity .16s,transform .16s;
+  }
+
+  .timeline-clip.clip-added {
+    background: #b9dfc3;
+    border-color: #599d70;
+    color: #10291d;
+  }
+
+  .timeline-clip.clip-removed {
+    background: repeating-linear-gradient(135deg,#a1434d 0 6px,#913640 6px 12px);
+    border: 1px dashed #f4b6b5;
+    color: #fff;
+  }
+
+  .timeline-clip.clip-trimmed {
+    background: #f0d39c;
+    border-color: #c79039;
+    color: #38280e;
+  }
+
+  .timeline-clip.clip-moved {
+    background: #c5dced;
+    border-color: #6d99bb;
+    color: #19354c;
+  }
+
+  .timeline-clip.clip-normal {
+    background: #dce4e1;
+    border-color: #aab8b3;
+    color: #283a3f;
   }
 
   .timeline-clip:hover {
@@ -1822,12 +1843,12 @@
     left: 6px;
     right: 6px;
     bottom: 4px;
-    height: 21px;
+    height: 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 2px;
-    opacity: .64;
+    opacity: .46;
     overflow: hidden;
   }
 
@@ -1841,6 +1862,16 @@
 
   .audio-clip .clip-name {
     align-self: flex-start;
+    max-width: 100%;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: #294742;
+    color: #edf8f0;
+  }
+
+  .audio-clip {
+    justify-content: flex-start;
+    padding-top: 5px;
   }
 
   .audio-clip .clip-kind {
@@ -2054,7 +2085,7 @@
     background: none;
     border: 0;
     box-shadow: none;
-    overflow: visible;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -2102,24 +2133,22 @@
     top: auto;
   }
 
-  :where(body > main.page) :is(.mobile-tools) button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 7px 18px #25313a12;
-    border-color: var(--accent);
-  }
-
-  :where(body > main.page) :is(.mobile-tools) button #mobileThemeText {
-    display: block;
-    margin: 0;
-    color: var(--ink);
+  :where(body > main.page) .objects .hit-label {
+    top: auto;
+    bottom: -25px;
+    left: 50%;
+    width: max-content;
+    max-width: 76px;
+    padding: 2px 3px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
     font-size: 12px;
-  }
-
-  :where(body > main.page) :is(.mobile-tools) button span {
-    display: block;
-    font-size: 19px;
-    margin-bottom: 4px;
-    color: var(--accent);
+    background: transparent;
+    color: var(--ink);
+    opacity: 1;
+    transform: translateX(-50%);
   }
 
   html.dark body > main.page .objects:after {
@@ -2157,7 +2186,7 @@
   :where(body > main.page) .objects .plant {
     z-index: 2;
     left: 2%;
-    bottom: 5%;
+    bottom: 22%;
     width: 52px;
     height: 77px;
   }
@@ -2165,7 +2194,7 @@
   :where(body > main.page) .objects .books {
     z-index: 2;
     left: 17%;
-    bottom: 5%;
+    bottom: 22%;
     width: 59px;
     height: 43px;
   }
@@ -2173,7 +2202,7 @@
   :where(body > main.page) .objects .keyboard {
     z-index: 2;
     left: 41%;
-    bottom: 5%;
+    bottom: 22%;
     width: 105px;
     height: 41px;
   }
@@ -2181,7 +2210,7 @@
   :where(body > main.page) .objects .mug {
     z-index: 2;
     right: 16%;
-    bottom: 4%;
+    bottom: 22%;
     width: 45px;
     height: 54px;
   }
@@ -2189,32 +2218,9 @@
   :where(body > main.page) .objects .trophy {
     z-index: 2;
     right: 2%;
-    bottom: 4%;
-    width: 39px;
+    bottom: 22%;
+    width: 44px;
     height: 56px;
-  }
-
-  :where(body > main.page) :is(.mobile-tools) {
-    display: grid;
-    gap: 6px;
-    order: 2;
-    grid-template-columns: repeat(5,minmax(0,1fr));
-  }
-
-  :where(body > main.page) :is(.mobile-tools) button {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
-    cursor: pointer;
-    font-size: 12px;
-    box-shadow: 0 3px 12px #0000000a;
-    transition: transform .18s,box-shadow .18s,border-color .18s;
-    min-height: 68px;
-    min-width: 0;
-    width: 100%;
-    padding: 8px 3px;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
   }
 
   html.dark body > main.page .objects {
@@ -2236,6 +2242,11 @@
 
   :where(body > main.page) .keyboard {
     bottom: 5%;
+  }
+
+  :where(body > main.page) .objects .obj {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   :where(body > main.page) .dialog h2 {
@@ -2468,6 +2479,14 @@
     height: 68px;
   }
 
+  :where(html body > main.page) .objects .plant,
+  :where(html body > main.page) .objects .books,
+  :where(html body > main.page) .objects .keyboard,
+  :where(html body > main.page) .objects .mug,
+  :where(html body > main.page) .objects .trophy {
+    bottom: 22%;
+  }
+
   :where(html body > main.page) .objects .trophy {
     width: 34px;
     min-width: 44px;
@@ -2501,17 +2520,24 @@
     padding: 8px 10px;
   }
 
-  :where(html body > main.page) :is(.mobile-tools) {
-    gap: 6px;
+}
+
+@media (max-width: 480px) {
+  .theme-toggle {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    flex: 0 0 44px;
   }
 
-  :where(html body > main.page) :is(.mobile-tools) button {
-    font-size: 12px;
+  .theme-toggle #themeText {
+    display: none;
   }
 }
 
 @media (pointer: coarse) {
-  :where(html) :is(.theme-toggle, .mobile-tools button, .links a, .links .action, .close, .version-button, .diff-switch, .vcs-restore-top, .vcs-edit-tools button, .panel-actions .action, .field-tab, .focus-pill, .paper-links a, .credential-card a) {
+  :where(html) :is(.theme-toggle, .links a, .links .action, .close, .version-button, .diff-switch, .vcs-restore-top, .vcs-edit-tools button, .panel-actions .action, .field-tab, .focus-pill, .paper-links a, .credential-card a) {
     min-height: 44px;
   }
 
@@ -2521,7 +2547,7 @@
   }
 
   :where(html) .track-lane {
-    height: 54px;
+    height: 58px;
   }
 
   :where(html) .timeline-clip {
@@ -2544,24 +2570,24 @@
   }
 }
 </style></head>
-<body><main class="page"><header class="topbar"><div class="brand">Farin's Desk &nbsp; / &nbsp; Interactive identity</div><button id="themeToggle" class="theme-toggle" aria-label="Dark mode"><span id="themeIcon" aria-hidden="true"></span><span id="themeText">Dark mode</span></button></header><section class="intro"><div><h1>A little corner of my workday.</h1><p>Explore the objects to get to know how I think and build.</p></div></section>
+<body><main class="page"><header class="topbar"><div class="brand">Farin's Desk</div><button id="themeToggle" class="theme-toggle" aria-label="Dark mode"><span id="themeIcon" aria-hidden="true"></span><span id="themeText">Dark mode</span></button></header><section class="intro"><div><h1>A little corner of my workday.</h1><p>Explore the objects to get to know how I think and build.</p></div></section>
 <section class="desk-scene" aria-label="Illustrated developer workspace"><div class="window" aria-hidden="true"><span class="sunmoon"></span><span class="cloud"></span></div><div class="desk-top" aria-hidden="true"></div>
 <article class="profile"><div class="avatar" role="img" aria-label="FA monogram">FA</div><h2>Farin Attar</h2><p class="role"><span>Software Engineer · AI &amp; Full Stack</span><span class="location">· Pune, Maharashtra, India</span></p><p class="tagline">“I build intelligent systems and make sure they work.”</p><div class="skills"><span class="skill">Python</span><span class="skill">JavaScript</span><span class="skill">SQL</span></div><div class="links"><a href="https://github.com/FARINATTAR" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.5 21.63c.55.1.75-.24.75-.53v-1.86c-3.05.66-3.7-1.3-3.7-1.3-.5-1.28-1.22-1.62-1.22-1.62-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.99 1.68 2.59 1.2 3.22.92.1-.72.39-1.21.7-1.49-2.43-.28-4.99-1.22-4.99-5.43 0-1.2.43-2.18 1.13-2.95-.12-.28-.49-1.4.11-2.92 0 0 .92-.3 3.05 1.13a10.6 10.6 0 0 1 5.55 0c2.12-1.43 3.04-1.13 3.04-1.13.61 1.52.23 2.64.12 2.92.7.77 1.12 1.75 1.12 2.95 0 4.22-2.56 5.15-5 5.42.4.34.75 1 .75 2.02V22c0 .29.2.63.76.52A11.1 11.1 0 0 0 12 .9Z"/></svg><span>GitHub</span><span aria-hidden="true">↗</span></a><a href="https://linkedin.com/in/farinattar" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.5h3v10h-3zM6.7 4.2a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM10 8.5h2.9v1.37h.04c.4-.76 1.39-1.57 2.87-1.57 3.07 0 3.64 2.02 3.64 4.64v5.56h-3v-4.93c0-1.18-.02-2.69-1.64-2.69-1.64 0-1.89 1.28-1.89 2.6v5.02H10z"/></svg><span>LinkedIn</span><span aria-hidden="true">↗</span></a><button class="action primary" data-panel="vcs">Try VideoVCS</button></div></article>
 <div class="objects" aria-label="Interactive desk objects">
-<button class="obj monitor" data-panel="vcs" aria-label="Open VideoVCS interactive demo" title="Open VideoVCS"><span class="hit-label">Try VideoVCS</span><svg viewBox="0 0 200 145" aria-hidden="true"><rect x="8" y="5" width="184" height="111" rx="8" fill="#34434a"/><rect x="15" y="12" width="170" height="96" rx="3" fill="#c9d7d3"/><rect x="22" y="19" width="156" height="82" rx="2" fill="#e8eee8"/><rect x="22" y="19" width="156" height="13" fill="#607a7d"/><circle cx="30" cy="25" r="2" fill="#efc283"/><rect x="31" y="40" width="55" height="49" rx="3" fill="#91a89c"/><path d="M31 79l17-21 12 14 10-12 16 20z" fill="#d3b987"/><rect x="95" y="41" width="71" height="6" rx="3" fill="#809397"/><rect x="95" y="53" width="62" height="4" rx="2" fill="#bbc7c1"/><rect x="95" y="64" width="68" height="4" rx="2" fill="#bbc7c1"/><rect x="95" y="76" width="46" height="4" rx="2" fill="#bbc7c1"/><path d="M77 116h47l12 18H65z" fill="#718087"/><rect x="57" y="133" width="86" height="6" rx="3" fill="#56676b"/></svg></button>
-<button class="obj lamp" id="lampToggle" aria-label="Toggle desk lamp and color theme" title="Toggle theme with desk lamp"><span class="hit-label">Switch theme</span><svg viewBox="0 0 145 170" aria-hidden="true"><path d="M84 30L56 81" stroke="#35464a" stroke-width="8" stroke-linecap="round"/><path d="M80 28l16 9" stroke="#35464a" stroke-width="7" stroke-linecap="round"/><path d="M48 74Q75 57 99 76L87 101H58z" fill="#e2b46f" stroke="#80603e" stroke-width="2"/><path d="M73 101v40M55 142h39" stroke="#35464a" stroke-width="7" stroke-linecap="round"/><path d="M62 145h25" stroke="#657577" stroke-width="3"/></svg></button>
-<button class="obj plant" data-panel="about" aria-label="Read a short personal introduction" title="About me"><span class="hit-label">A little about me</span><svg viewBox="0 0 100 145" aria-hidden="true"><path d="M48 100Q20 67 26 42q24 7 27 38 2-43 30-54 8 36-24 57 25-20 36-8-8 29-43 31z" fill="#58836a"/><path d="M51 104Q44 64 29 49M52 101Q63 56 79 31M53 103q17-23 36-21" fill="none" stroke="#adc49a" stroke-width="2"/><path d="M29 105h48l-7 34H37z" fill="#c87958"/><path d="M27 104h52v8H27z" fill="#e29a70"/></svg></button>
-<button class="obj mug" data-panel="about" aria-label="Read a short personal introduction" title="About me"><span class="hit-label">Coffee &amp; curiosity</span><svg viewBox="0 0 85 100" aria-hidden="true"><path d="M19 37h44v45q-22 11-44 0z" fill="#f3ead9" stroke="#9a8063" stroke-width="2"/><path d="M63 47h10q12 19-10 24" fill="none" stroke="#9a8063" stroke-width="6"/><path d="M27 49h28v23H27z" fill="#6d5141"/><path d="M28 31q-6-8 0-14m15 13q-6-9 0-16m14 17q-6-8 0-13" fill="none" stroke="#fff8e9" stroke-width="2" opacity=".7"/></svg></button>
-<button class="obj books" data-panel="research" aria-label="Open research projects" title="Research projects"><span class="hit-label">Research notes</span><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M7 34h92v25H7z" fill="#526a70"/><path d="M12 38h82v14H12z" fill="#718988"/><path d="M18 9h91v22H18z" fill="#c58b5b"/><path d="M25 13h78v12H25z" fill="#dfae78"/><path d="M30 4h73v6H30z" fill="#e4d1ac"/><path d="M15 60h88v7H15z" fill="#dfcda7"/></svg></button>
-<button class="obj trophy" data-panel="awards" aria-label="Open achievements" title="Achievements"><span class="hit-label">A few milestones</span><svg viewBox="0 0 75 105" aria-hidden="true"><path d="M21 8h34v21q0 22-17 25Q21 51 21 29z" fill="#d3a24f"/><path d="M21 15H8q0 24 20 25M55 15h12q0 24-20 25" fill="none" stroke="#c18c3f" stroke-width="7"/><path d="M34 52h9v21h-9z" fill="#af8244"/><path d="M24 73h30v7H24zM19 82h40v8H19z" fill="#d3a24f"/><path d="M38 15l3 7h7l-6 5 2 7-6-4-6 4 2-7-6-5h7z" fill="#fff0bf"/></svg></button>
-<button class="obj keyboard" data-panel="vcs" aria-label="Open VideoVCS interactive demo" title="Open VideoVCS"><span class="hit-label">Open VideoVCS</span><svg viewBox="0 0 190 65" aria-hidden="true"><path d="M7 5h176l-9 51H15z" fill="#414d51"/><path d="M14 11h162l-2 5H15z" fill="#869397"/><g fill="#bdc3b8"><path d="M17 20h16v7H16zm21 0h16v7H37zm21 0h16v7H58zm21 0h16v7H79zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h12v7h-12zM15 31h18v7H14zm23 0h16v7H37zm21 0h16v7H58zm21 0h16v7H79zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h16v7h-16zm-81 11h84v7H57z"/></g></svg></button>
-</div><div class="mobile-tools" aria-label="Explore desk"><button data-panel="vcs"><span>▣</span>VideoVCS</button><button data-panel="research"><span>▤</span>Research</button><button data-panel="awards"><span>♜</span>Milestones</button><button data-panel="about"><span>☕</span>About</button><button id="mobileTheme" aria-label="Dark mode"><span id="mobileThemeIcon" aria-hidden="true">☾</span><span id="mobileThemeText">Dark mode</span></button></div></section></main>
+<button class="obj monitor" data-panel="vcs" aria-label="Open VideoVCS interactive demo" title="Open VideoVCS"><span class="hit-label" aria-hidden="true">VideoVCS</span><svg viewBox="0 0 200 145" aria-hidden="true"><rect x="8" y="5" width="184" height="111" rx="8" fill="#34434a"/><rect x="15" y="12" width="170" height="96" rx="3" fill="#c9d7d3"/><rect x="22" y="19" width="156" height="82" rx="2" fill="#e8eee8"/><rect x="22" y="19" width="156" height="13" fill="#607a7d"/><circle cx="30" cy="25" r="2" fill="#efc283"/><rect x="31" y="40" width="55" height="49" rx="3" fill="#91a89c"/><path d="M31 79l17-21 12 14 10-12 16 20z" fill="#d3b987"/><rect x="95" y="41" width="71" height="6" rx="3" fill="#809397"/><rect x="95" y="53" width="62" height="4" rx="2" fill="#bbc7c1"/><rect x="95" y="64" width="68" height="4" rx="2" fill="#bbc7c1"/><rect x="95" y="76" width="46" height="4" rx="2" fill="#bbc7c1"/><path d="M77 116h47l12 18H65z" fill="#718087"/><rect x="57" y="133" width="86" height="6" rx="3" fill="#56676b"/></svg></button>
+<button class="obj lamp" id="lampToggle" aria-label="Toggle desk lamp and color theme" title="Toggle theme with desk lamp"><span class="hit-label" aria-hidden="true">Theme</span><svg viewBox="0 0 145 170" aria-hidden="true"><path d="M84 30L56 81" stroke="#35464a" stroke-width="8" stroke-linecap="round"/><path d="M80 28l16 9" stroke="#35464a" stroke-width="7" stroke-linecap="round"/><path d="M48 74Q75 57 99 76L87 101H58z" fill="#e2b46f" stroke="#80603e" stroke-width="2"/><path d="M73 101v40M55 142h39" stroke="#35464a" stroke-width="7" stroke-linecap="round"/><path d="M62 145h25" stroke="#657577" stroke-width="3"/></svg></button>
+<button class="obj plant" data-panel="about" aria-label="Read a short personal introduction" title="About me"><span class="hit-label" aria-hidden="true">About</span><svg viewBox="0 0 100 145" aria-hidden="true"><path d="M48 100Q20 67 26 42q24 7 27 38 2-43 30-54 8 36-24 57 25-20 36-8-8 29-43 31z" fill="#58836a"/><path d="M51 104Q44 64 29 49M52 101Q63 56 79 31M53 103q17-23 36-21" fill="none" stroke="#adc49a" stroke-width="2"/><path d="M29 105h48l-7 34H37z" fill="#c87958"/><path d="M27 104h52v8H27z" fill="#e29a70"/></svg></button>
+<button class="obj mug" data-panel="about" aria-label="Read a short personal introduction" title="About me"><span class="hit-label" aria-hidden="true">Journal</span><svg viewBox="0 0 85 100" aria-hidden="true"><path d="M19 37h44v45q-22 11-44 0z" fill="#f3ead9" stroke="#9a8063" stroke-width="2"/><path d="M63 47h10q12 19-10 24" fill="none" stroke="#9a8063" stroke-width="6"/><path d="M27 49h28v23H27z" fill="#6d5141"/><path d="M28 31q-6-8 0-14m15 13q-6-9 0-16m14 17q-6-8 0-13" fill="none" stroke="#fff8e9" stroke-width="2" opacity=".7"/></svg></button>
+<button class="obj books" data-panel="research" aria-label="Open research projects" title="Research projects"><span class="hit-label" aria-hidden="true">Research</span><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M7 34h92v25H7z" fill="#526a70"/><path d="M12 38h82v14H12z" fill="#718988"/><path d="M18 9h91v22H18z" fill="#c58b5b"/><path d="M25 13h78v12H25z" fill="#dfae78"/><path d="M30 4h73v6H30z" fill="#e4d1ac"/><path d="M15 60h88v7H15z" fill="#dfcda7"/></svg></button>
+<button class="obj trophy" data-panel="awards" aria-label="Open achievements" title="Achievements"><span class="hit-label" aria-hidden="true">Milestones</span><svg viewBox="0 0 75 105" aria-hidden="true"><path d="M21 8h34v21q0 22-17 25Q21 51 21 29z" fill="#d3a24f"/><path d="M21 15H8q0 24 20 25M55 15h12q0 24-20 25" fill="none" stroke="#c18c3f" stroke-width="7"/><path d="M34 52h9v21h-9z" fill="#af8244"/><path d="M24 73h30v7H24zM19 82h40v8H19z" fill="#d3a24f"/><path d="M38 15l3 7h7l-6 5 2 7-6-4-6 4 2-7-6-5h7z" fill="#fff0bf"/></svg></button>
+<button class="obj keyboard" data-panel="vcs" aria-label="Open VideoVCS interactive demo" title="Open VideoVCS"><span class="hit-label" aria-hidden="true">Demo</span><svg viewBox="0 0 190 65" aria-hidden="true"><path d="M7 5h176l-9 51H15z" fill="#414d51"/><path d="M14 11h162l-2 5H15z" fill="#869397"/><g fill="#bdc3b8"><path d="M17 20h16v7H16zm21 0h16v7H37zm21 0h16v7H58zm21 0h16v7H79zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h12v7h-12zM15 31h18v7H14zm23 0h16v7H37zm21 0h16v7H58zm21 0h16v7H79zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h16v7h-16zm-81 11h84v7H57z"/></g></svg></button>
+</div></section></main>
 <div class="detail-panel" id="panel" role="dialog" aria-modal="true" aria-hidden="true" inert aria-labelledby="panelTitle"><section class="dialog" tabindex="-1"><div class="dialog-head"><div><h2 id="panelTitle">VideoVCS</h2><p id="panelSub">A version history for video edits.</p></div><button class="close" aria-label="Close panel">×</button></div><div id="panelBody"></div></section></div>
 <script>
 (()=>{
   'use strict';
   // Theme persistence and synchronized controls.
-  const body=document.body,root=document.documentElement,themeToggle=document.getElementById('themeToggle'),themeText=document.getElementById('themeText'),mobileTheme=document.getElementById('mobileTheme'),mobileThemeText=document.getElementById('mobileThemeText'),panel=document.getElementById('panel'),panelTitle=document.getElementById('panelTitle'),panelSub=document.getElementById('panelSub'),panelBody=document.getElementById('panelBody');
+  const body=document.body,root=document.documentElement,themeToggle=document.getElementById('themeToggle'),themeText=document.getElementById('themeText'),panel=document.getElementById('panel'),panelTitle=document.getElementById('panelTitle'),panelSub=document.getElementById('panelSub'),panelBody=document.getElementById('panelBody');
   let previousFocus=null;
   let previousBodyOverflow='';
   let previousPageInert=false;
@@ -2584,11 +2610,8 @@
     root.classList.toggle('dark',dark);
     const actionLabel=dark?'Light mode':'Dark mode';
     themeText.textContent=actionLabel;
-    mobileThemeText.textContent=actionLabel;
     themeToggle.setAttribute('aria-label',actionLabel);
-    mobileTheme.setAttribute('aria-label',actionLabel);
     document.getElementById('themeIcon').innerHTML=icon;
-    document.getElementById('mobileThemeIcon').innerHTML=icon;
     document.getElementById('themeColor').content=dark?'#0B0E13':'#f3eee4';
     if(persist)storeTheme(theme)
   }
@@ -2602,7 +2625,6 @@
   }
   themeToggle.addEventListener('click',toggleTheme);
   document.getElementById('lampToggle').addEventListener('click',toggleTheme);
-  document.getElementById('mobileTheme').addEventListener('click',toggleTheme);
   // Content rendered inside the shared object dialogs.
   const panels={
     research:{
