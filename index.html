@@ -2669,122 +2669,226 @@
       }]
     }
   };
-  let vcsCurrent='v3',vcsDiffOn=true,vcsTracks=[],vcsSelectedClip=null,vcsUndoTracks=null,vcsNotice='';
+  let vcsCurrent='v3';
+  let vcsDiffOn=true;
+  let vcsTracks=[];
+  let vcsSelectedClip=null;
+  let vcsUndoState=null;
+  let vcsNotice='';
+
+  // Copy every track and clip so the one-step undo snapshot cannot mutate in place.
   function copyVcsTracks(tracks){
     return tracks.map(track=>({
-      ...track,clips:track.clips.map(clip=>({
-        ...clip
-      }))
-    }))
+      ...track,
+      clips:track.clips.map(clip=>({...clip}))
+    }));
   }
+
+  function saveVcsUndo(){
+    vcsUndoState={
+      current:vcsCurrent,
+      diffOn:vcsDiffOn,
+      tracks:copyVcsTracks(vcsTracks),
+      selectedClip:vcsSelectedClip
+    };
+  }
+
+  // Find the earliest space that can hold a clip without overlapping another block.
+  function findVcsGap(track,width){
+    let cursor=0;
+    const occupied=[...track.clips].sort((a,b)=>a.start-b.start);
+    for(const clip of occupied){
+      if(clip.start-cursor>=width)return cursor;
+      cursor=Math.max(cursor,clip.start+clip.width);
+    }
+    return 100-cursor>=width?cursor:null;
+  }
+
+  function getSelectedVcsClip(){
+    return vcsTracks.flatMap(track=>track.clips)
+      .find(clip=>clip.id===vcsSelectedClip)||null;
+  }
+
+  function canRemoveSelectedVcsClip(){
+    const clip=getSelectedVcsClip();
+    return Boolean(clip&&clip.kind!=='removed');
+  }
+
+  function getPreviousVcsClipEnd(clip,track){
+    return Math.max(0,...track.clips
+      .filter(other=>other!==clip&&other.start+other.width<=clip.start)
+      .map(other=>other.start+other.width));
+  }
+
+  function canMoveSelectedVcsClip(){
+    const clip=getSelectedVcsClip();
+    if(!clip)return false;
+    const track=vcsTracks.find(item=>item.clips.includes(clip));
+    return clip.start>getPreviousVcsClipEnd(clip,track);
+  }
+
+  // Render the selected version, track blocks, diff summary, and available actions.
   function renderVcs(){
     const version=vcsVersions[vcsCurrent];
     panelSub.textContent='Git-style version control for Premiere Pro & DaVinci Resolve.';
     if(!vcsTracks.length)vcsTracks=copyVcsTracks(version.tracks);
-    const clips=vcsTracks.flatMap(track=>track.clips),counts={
-      added:clips.filter(clip=>clip.kind==='added').length,removed:clips.filter(clip=>clip.kind==='removed').length,trimmed:clips.filter(clip=>clip.kind==='trimmed').length,moved:clips.filter(clip=>clip.kind==='moved').length
+    const clips=vcsTracks.flatMap(track=>track.clips);
+    const counts={
+      added:clips.filter(clip=>clip.kind==='added').length,
+      removed:clips.filter(clip=>clip.kind==='removed').length,
+      trimmed:clips.filter(clip=>clip.kind==='trimmed').length,
+      moved:clips.filter(clip=>clip.kind==='moved').length
     };
     const waveform=[28,48,34,68,41,78,52,33,63,86,46,70,35,58,76,40,62,30,55,78,44,65,36,52,73,42,60,32,68,48,82,38,57,72,45,64,33,75,50,61];
+
     function clipMarkup(track,clip){
       const type=clip.kind;
       const detail=type==='added'?'Added':type==='removed'?'Removed':type==='trimmed'?'Trimmed':type==='moved'?'Moved':'Clip';
-      const glyph=type==='added'?'+':type==='removed'?'−':type==='trimmed'?'~':type==='moved'?'↔':'';
+      const glyph=!vcsDiffOn?'':type==='added'?'+':type==='removed'?'−':type==='trimmed'?'~':type==='moved'?'↔':'';
       const wave=track.audio?`<span class="audio-wave" aria-hidden="true">${waveform.map(height=>`<i style="--wave-height:${height}%"></i>`).join('')}</span>`:'';
       const label=`${detail}: ${clip.name}, from ${String(Math.floor(clip.start/3)).padStart(2,'0')}:00`;
-      return `<button class="timeline-clip clip-${type} ${track.audio?'audio-clip':''} ${vcsSelectedClip===clip.id?'is-selected':''}" type="button" data-select-clip="${clip.id}" aria-pressed="${vcsSelectedClip===clip.id}" aria-label="${label}" style="--clip-left:${clip.start}%;--clip-width:${clip.width}%"><span class="clip-name"><b>${glyph}</b> ${clip.name}</span>${wave}<span class="clip-kind">${detail}</span></button>`
+      return `<button class="timeline-clip clip-${type} ${track.audio?'audio-clip':''} ${vcsSelectedClip===clip.id?'is-selected':''}" type="button" data-select-clip="${clip.id}" aria-pressed="${vcsSelectedClip===clip.id}" aria-label="${label}" style="--clip-left:${clip.start}%;--clip-width:${clip.width}%"><span class="clip-name"><b>${glyph}</b> ${clip.name}</span>${wave}<span class="clip-kind">${detail}</span></button>`;
     }
+
     function trackMarkup(track){
-      return `<div class="nle-track"><div class="track-name"><b>${track.label.slice(0,2)}</b><span>${track.label.slice(3)}</span></div><div class="track-lane">${track.clips.map(clip=>clipMarkup(track,clip)).join('')}</div></div>`
+      return `<div class="nle-track"><div class="track-name"><b>${track.label.slice(0,2)}</b><span>${track.label.slice(3)}</span></div><div class="track-lane">${track.clips.map(clip=>clipMarkup(track,clip)).join('')}</div></div>`;
     }
-    panelBody.innerHTML=`<section class="vcs-app" aria-label="VideoVCS timeline comparison"><p class="vcs-lede">Auto-snapshots timelines on export, diffs every cut visually, and generates AI changelogs so editors never lose work or decode vague client feedback.</p><div class="vcs-tech" aria-label="VideoVCS features"><span>XML Timeline Diff</span><span>Gemini AI Changelogs</span><span>Cloud Review Portal</span><span>FastAPI + React</span></div><div class="vcs-toolbar"><div class="version-switch" role="group" aria-label="Choose timeline version">${['v3','v2','v1'].map(id=>`<button type="button" class="version-button ${vcsCurrent===id?'is-active':''}" data-version="${id}" aria-pressed="${vcsCurrent===id}">${
-      vcsVersions[id].label
-    }
-    </button>`).join('')}</div><label class="diff-switch"><input type="checkbox" data-diff-toggle ${vcsDiffOn?'checked':''}><span>Diff: <b>${vcsDiffOn?'On':'Off'}</b></span></label><button class="vcs-restore-top" type="button" data-vcs-action="restore">Restore this version</button></div><div class="vcs-notice" role="status" aria-live="polite">${vcsNotice}</div><div class="vcs-edit-tools" role="group" aria-label="Edit sample timeline"><button type="button" data-vcs-action="add">Add sample clip</button><button type="button" data-vcs-action="remove" ${vcsSelectedClip?'':'disabled'}>Remove selected</button><button type="button" data-vcs-action="move" ${vcsSelectedClip?'':'disabled'}>Move selected earlier</button><button type="button" data-vcs-action="undo" ${vcsUndoTracks?'':'disabled'}>Undo</button></div><div class="timeline-scroll" tabindex="0" aria-label="Horizontal video editing timeline, scroll horizontally to inspect tracks"><div class="nle-timeline ${vcsDiffOn?'diff-on':'diff-off'}"><div class="time-ruler"><span class="ruler-label">TIMECODE</span><div class="ruler-scale"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span></div></div>${vcsTracks.map(track=>trackMarkup(track)).join('')}</div></div><div class="diff-stats" aria-label="Selected version differences"><span><b>${counts.added}</b> Added</span><span><b>${counts.removed}</b> Removed</span><span><b>${counts.trimmed}</b> Trimmed</span><span><b>${counts.moved}</b> Moved</span></div><section class="ai-changelog" aria-live="polite"><div><span class="ai-kicker">AI CHANGELOG</span><span class="ai-version">${vcsVersions[vcsCurrent].label}</span></div><p>${vcsVersions[vcsCurrent].changelog}</p></section><div class="panel-actions vcs-actions"><a class="action primary panel-visit" href="https://vvcs.tech" target="_blank" rel="noopener noreferrer">Visit vvcs.tech ↗</a><button class="action" type="button" data-vcs-action="restore">Restore Snapshot</button><button class="action" type="button" data-vcs-action="reset">Reset</button></div></section>`
+
+    panelBody.innerHTML=`
+      <section class="vcs-app" aria-label="VideoVCS timeline comparison">
+        <p class="vcs-lede">Auto-snapshots timelines on export, diffs every cut visually, and generates AI changelogs so editors never lose work or decode vague client feedback.</p>
+        <div class="vcs-tech" aria-label="VideoVCS features">
+          <span>XML Timeline Diff</span><span>Gemini AI Changelogs</span><span>Cloud Review Portal</span><span>FastAPI + React</span>
+        </div>
+        <div class="vcs-toolbar">
+          <div class="version-switch" role="group" aria-label="Choose timeline version">
+            ${['v3','v2','v1'].map(id=>`<button type="button" class="version-button ${vcsCurrent===id?'is-active':''}" data-version="${id}" aria-pressed="${vcsCurrent===id}">${vcsVersions[id].label}</button>`).join('')}
+          </div>
+          <label class="diff-switch"><input type="checkbox" data-diff-toggle ${vcsDiffOn?'checked':''}><span>Diff: <b>${vcsDiffOn?'On':'Off'}</b></span></label>
+          <button class="vcs-restore-top" type="button" data-vcs-action="restore">Restore this version</button>
+        </div>
+        <div class="vcs-notice" role="status" aria-live="polite">${vcsNotice}</div>
+        <div class="vcs-edit-tools" role="group" aria-label="Edit sample timeline">
+          <button type="button" data-vcs-action="add">Add sample clip</button>
+          <button type="button" data-vcs-action="remove" ${canRemoveSelectedVcsClip()?'':'disabled'}>Remove selected</button>
+          <button type="button" data-vcs-action="move" ${canMoveSelectedVcsClip()?'':'disabled'}>Move selected earlier</button>
+          <button type="button" data-vcs-action="undo" ${vcsUndoState?'':'disabled'}>Undo</button>
+        </div>
+        <div class="timeline-scroll" tabindex="0" aria-label="Horizontal video editing timeline, scroll horizontally to inspect tracks">
+          <div class="nle-timeline ${vcsDiffOn?'diff-on':'diff-off'}">
+            <div class="time-ruler"><span class="ruler-label">TIMECODE</span><div class="ruler-scale"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span></div></div>
+            ${vcsTracks.map(track=>trackMarkup(track)).join('')}
+          </div>
+        </div>
+        <div class="diff-stats ${vcsDiffOn?'':'is-muted'}" aria-label="Selected version differences" ${vcsDiffOn?'':'aria-hidden="true"'}>
+          <span><b>${counts.added}</b> Added</span><span><b>${counts.removed}</b> Removed</span><span><b>${counts.trimmed}</b> Trimmed</span><span><b>${counts.moved}</b> Moved</span>
+        </div>
+        <section class="ai-changelog" aria-live="polite">
+          <div><span class="ai-kicker">AI CHANGELOG</span><span class="ai-version">${vcsVersions[vcsCurrent].label}</span></div>
+          <p>${vcsVersions[vcsCurrent].changelog}</p>
+        </section>
+        <div class="panel-actions vcs-actions">
+          <a class="action primary panel-visit" href="https://vvcs.tech" target="_blank" rel="noopener noreferrer">Visit vvcs.tech ↗</a>
+          <button class="action" type="button" data-vcs-action="reset">Reset</button>
+        </div>
+      </section>`;
   }
+
+  // Handle delegated timeline actions because rendering replaces the panel contents.
   function handleVcsClick(event){
     if(!event.target.closest('.vcs-app'))return;
     event.stopPropagation();
     const versionButton=event.target.closest('[data-version]');
     if(versionButton){
+      saveVcsUndo();
       vcsCurrent=versionButton.dataset.version;
       vcsTracks=copyVcsTracks(vcsVersions[vcsCurrent].tracks);
       vcsSelectedClip=null;
-      vcsUndoTracks=null;
       vcsNotice=`Loaded ${vcsVersions[vcsCurrent].label}.`;
       renderVcs();
       panelBody.querySelector(`[data-version="${vcsCurrent}"]`).focus();
-      return
+      return;
     }
+
     const clipButton=event.target.closest('[data-select-clip]');
     if(clipButton){
       vcsSelectedClip=clipButton.dataset.selectClip;
       panelBody.querySelectorAll('[data-select-clip]').forEach(clip=>{
         const selected=clip.dataset.selectClip===vcsSelectedClip;
         clip.classList.toggle('is-selected',selected);
-        clip.setAttribute('aria-pressed',String(selected))
+        clip.setAttribute('aria-pressed',String(selected));
       });
-      panelBody.querySelectorAll('[data-vcs-action="remove"],[data-vcs-action="move"]').forEach(button=>button.disabled=false);
-      return
+      panelBody.querySelector('[data-vcs-action="remove"]').disabled=!canRemoveSelectedVcsClip();
+      panelBody.querySelector('[data-vcs-action="move"]').disabled=!canMoveSelectedVcsClip();
+      return;
     }
+
     const action=event.target.closest('[data-vcs-action]');
     if(!action)return;
     const name=action.dataset.vcsAction;
     if(name==='restore'){
+      saveVcsUndo();
       vcsTracks=copyVcsTracks(vcsVersions[vcsCurrent].tracks);
       vcsSelectedClip=null;
-      vcsUndoTracks=null;
-      vcsNotice=`Restored ${vcsCurrent} snapshot.`
+      vcsNotice=`Restored ${vcsCurrent} snapshot.`;
     } else if(name==='reset'){
+      saveVcsUndo();
       vcsCurrent='v3';
       vcsDiffOn=true;
       vcsTracks=copyVcsTracks(vcsVersions.v3.tracks);
       vcsSelectedClip=null;
-      vcsUndoTracks=null;
-      vcsNotice='Demo reset to v3 · Final Cut.'
-    } else if(name==='undo'&&vcsUndoTracks){
-      vcsTracks=vcsUndoTracks;
-      vcsUndoTracks=null;
-      vcsSelectedClip=null;
-      vcsNotice='Last timeline edit undone.'
+      vcsNotice='Demo reset to v3 · Final Cut.';
+    } else if(name==='undo'&&vcsUndoState){
+      const previous=vcsUndoState;
+      vcsCurrent=previous.current;
+      vcsDiffOn=previous.diffOn;
+      vcsTracks=copyVcsTracks(previous.tracks);
+      vcsSelectedClip=previous.selectedClip;
+      vcsUndoState=null;
+      vcsNotice='Last timeline action undone.';
     } else if(name==='add'){
-      vcsUndoTracks=copyVcsTracks(vcsTracks);
       const track=vcsTracks.find(item=>item.id==='v2');
+      const width=17;
+      const start=findVcsGap(track,width);
+      if(start===null){
+        vcsNotice='Track is full';
+        renderVcs();
+        return;
+      }
+      saveVcsUndo();
       const id=`sample-${Date.now()}`;
-      track.clips.push({
-        id,name:'Sample_Cutaway.mp4',kind:'added',start:Math.max(4,Math.min(68,track.clips.reduce((max,clip)=>Math.max(max,clip.start+clip.width+2),0))),width:17
-      });
+      track.clips.push({id,name:'Sample_Cutaway.mp4',kind:'added',start,width});
       vcsSelectedClip=id;
-      vcsNotice='Sample clip added to V2 B-Roll.'
-    } else if(name==='remove'&&vcsSelectedClip){
-      vcsUndoTracks=copyVcsTracks(vcsTracks);
+      vcsNotice='Sample clip added to V2 B-Roll.';
+    } else if(name==='remove'&&canRemoveSelectedVcsClip()){
+      saveVcsUndo();
       vcsTracks.forEach(track=>track.clips=track.clips.filter(clip=>clip.id!==vcsSelectedClip));
       vcsNotice='Selected clip removed from the sample timeline.';
-      vcsSelectedClip=null
-    } else if(name==='move'&&vcsSelectedClip){
-      vcsUndoTracks=copyVcsTracks(vcsTracks);
-      vcsTracks.forEach(track=>track.clips.forEach(clip=>{
-        if(clip.id===vcsSelectedClip){
-          clip.start=Math.max(0,clip.start-8);
-          clip.kind='moved'
-        }
-      }));
-      vcsNotice='Selected clip moved earlier on its track.'
+      vcsSelectedClip=null;
+    } else if(name==='move'&&canMoveSelectedVcsClip()){
+      const clip=getSelectedVcsClip();
+      const track=vcsTracks.find(item=>item.clips.includes(clip));
+      saveVcsUndo();
+      clip.start=Math.max(getPreviousVcsClipEnd(clip,track),clip.start-8);
+      clip.kind='moved';
+      vcsNotice='Selected clip moved earlier on its track.';
     }
+
     renderVcs();
-    const focusAction=name==='restore'?'restore':name;
-    const next=panelBody.querySelector(`[data-vcs-action="${focusAction}"]`);
-    if(next)next.focus()
+    const next=panelBody.querySelector(`[data-vcs-action="${name}"]`);
+    if(next&&!next.disabled)next.focus();
   }
-  // Delegate timeline controls because renderVcs replaces the panel markup.
+
+  // One delegated listener keeps newly rendered timeline controls interactive.
   panelBody.addEventListener('click',handleVcsClick,true);
   panelBody.addEventListener('change',event=>{
     if(!event.target.matches('[data-diff-toggle]'))return;
+    saveVcsUndo();
     vcsDiffOn=event.target.checked;
     vcsNotice=`Diff display ${vcsDiffOn?'on':'off'}.`;
     renderVcs();
-    panelBody.querySelector('[data-diff-toggle]').focus()
-  });
-  panels.awards={
+    panelBody.querySelector('[data-diff-toggle]').focus();
+  });  panels.awards={
     title:'Milestones',sub:'Credentials, recognition and continued learning.',html:`<section class="credential-grid" aria-label="Credentials and achievements"><article class="credential-card credential-featured"><span class="credential-tag">ANTHROPIC · CERTIFIED</span><h3>Claude Certified Developer — Foundations</h3><p>Certified in LLM application design, prompt engineering, tool use, and agentic workflows.</p></article><article class="credential-card"><span class="credential-tag">2ND RUNNER-UP · 2026</span><h3>Ignition HackVerse 2026</h3><p>Intelligent Systems track (400+ participants, ₹1.8L prize pool) for SussedOut — Zero Trust behavioral anomaly detection.</p><a href="https://github.com/FARINATTAR/Straw-Hat-Coders" target="_blank" rel="noopener noreferrer">View SussedOut ↗</a></article><article class="credential-card"><span class="credential-tag">FINALIST · TOP 50</span><h3>NES Innovation Awards 2026</h3><p>Selected in the Top 50 out of 6,000+ ideas across 1,000+ colleges and 32,000+ students.</p></article><article class="credential-card"><span class="credential-tag">SCHOLAR · JUL 2024</span><h3>Lila Poonawala Foundation</h3><p>LPF Scholar — completed the Amdocs Corporate Employability Program.</p></article></section><p class="credential-footer"><span>ALSO CERTIFIED IN</span> GenAI Solutions with Azure OpenAI <i>·</i> Docker &amp; Kubernetes <i>·</i> Amdocs Turbo Charging I &amp; II</p>`
   };
   function openPanel(name,source){
