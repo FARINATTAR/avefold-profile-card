@@ -6,6 +6,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Farin's Desk — An Interactive Developer Identity</title>
+<script>
+  (() => {
+    let theme = null;
+    try {
+      theme = localStorage.getItem('farin-desk-theme');
+    } catch (_) {
+      // Fall back to the operating system preference if storage is unavailable.
+    }
+    if (theme !== 'dark' && theme !== 'light') {
+      theme = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#0b101b' : '#f3eee4';
+  })();
+</script>
 <style>
 /* Variables */
   :root {
@@ -13,22 +28,26 @@
     --bg: #f3eee4;
     --paper: #fbf8f1;
     --ink: #25313a;
-    --muted: #69747a;
+    --muted: #59656b;
     --accent: #446b79;
-    --accent2: #b67c50;
+    --accent2: #8b552f;
     --desk: #bc8f65;
     --desk2: #a97951;
     --surface: #fffdf8;
     --line: #ded8cc;
     --shadow: 0 18px 50px #34404a20;
     --sky: #b9d8e3;
-    --green: #5c8669;
+    --green: #3d704b;
+    --diff-added: #2d7544;
+    --diff-removed: #a2353c;
+    --diff-trimmed: #80520d;
+    --diff-moved: #32658b;
     --font-display: "Plus Jakarta Sans",Inter,ui-sans-serif,system-ui,sans-serif;
     --font-body: Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
     --font-mono: "JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
   }
 
-  body.dark {
+  :root.dark {
     color-scheme: dark;
     --bg: #0b101b;
     --paper: #111a29;
@@ -43,6 +62,10 @@
     --shadow: 0 22px 70px #0009;
     --sky: #0d1727;
     --green: #91b79a;
+    --diff-added: #76d18c;
+    --diff-removed: #ff9a9f;
+    --diff-trimmed: #f3c06d;
+    --diff-moved: #8fc5ff;
   }
 
 /* Base */
@@ -117,7 +140,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font: 600 10px var(--font-mono);
+    font: 600 12px var(--font-mono);
   }
 
   .clip-name b {
@@ -127,12 +150,12 @@
   .clip-kind {
     position: relative;
     z-index: 2;
-    font: 500 8px var(--font-mono);
-    opacity: .84;
+    font: 500 12px var(--font-mono);
+    opacity: 1;
   }
 
   .clip-removed {
-    background: repeating-linear-gradient(135deg,#c96f72 0 6px,#b95a62 6px 12px);
+    background: repeating-linear-gradient(135deg,#a1434d 0 6px,#913640 6px 12px);
     border: 1px dashed #f4b6b5;
     color: #fff;
   }
@@ -150,9 +173,9 @@
   }
 
   .clip-normal {
-    background: linear-gradient(130deg,#758c83,#596e66);
+    background: linear-gradient(130deg,#62796f,#596e66);
     border-color: #a7b8ad;
-    color: #f4f7f1;
+    color: #fff;
   }
 
 /* Layout */
@@ -214,6 +237,7 @@
     gap: 9px;
     align-items: center;
     font-size: 13px;
+    min-height: 44px;
     font-weight: 600;
     color: var(--ink);
     transition: background .4s,border-color .4s,transform .2s;
@@ -401,7 +425,7 @@
   .window {
     position: absolute;
     top: 28px;
-    left: 7%;
+    left: 6%;
     height: 230px;
     border: 9px solid #f4eee4;
     border-radius: 10px;
@@ -410,7 +434,7 @@
     transition: all .6s;
     border-color: #f8f3e8;
     box-shadow: 0 12px 28px #34495722,inset 0 0 0 1px #fff9;
-    width: 28%;
+    width: 26%;
   }
 
 /* Profile card */
@@ -448,7 +472,7 @@
   }
 
   .dark .profile .action.primary:hover {
-    background: #31888c;
+    background: #23676b;
     color: #fff;
   }
 
@@ -542,7 +566,7 @@
 
   .skill {
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: .01em;
     border-color: color-mix(in srgb,var(--accent) 24%,var(--line));
     display: inline-flex;
@@ -619,14 +643,14 @@
   }
 
   .profile .action.primary:hover {
-    background: linear-gradient(135deg,#3c8992,#285f6a);
+    background: linear-gradient(135deg,#2b7078,#245764);
     color: #fff;
     box-shadow: 0 8px 22px #2a7f8c46,inset 0 1px #ffffff5c;
     filter: saturate(1.08);
   }
 
   .dark .profile .action.primary {
-    background: linear-gradient(135deg,#32939a,#216c75);
+    background: linear-gradient(135deg,#276e75,#1f5961);
     border-color: #93dfdc95;
     color: #fff;
     box-shadow: 0 5px 18px #39b7b42e,inset 0 1px #ffffff55;
@@ -636,7 +660,7 @@
     color: var(--muted);
     border-top: 1px solid var(--line);
     margin-top: 15px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.6;
     padding-top: 12px;
   }
@@ -679,7 +703,7 @@
     border-radius: 22px;
     left: 50%;
     width: min(365px,33%);
-    transform: translate(-50%,-40%);
+    transform: translate(-50%,-45%);
     padding: 25px 25px 22px;
     z-index: 5;
     background: linear-gradient(145deg,color-mix(in srgb,var(--surface) 96%,white 4%),color-mix(in srgb,var(--surface) 90%,var(--accent) 10%)) padding-box,linear-gradient(135deg,color-mix(in srgb,var(--accent) 52%,white 48%),color-mix(in srgb,var(--accent2) 38%,transparent)) border-box;
@@ -688,7 +712,7 @@
     -webkit-backdrop-filter: blur(14px);
     box-shadow: 0 26px 58px #202a3438,0 4px 17px #202a3415,inset 0 1px #ffffffc2;
     transition: transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,background .4s;
-    top: 49%;
+    top: 45%;
   }
 
 /* Objects */
@@ -812,7 +836,7 @@
     top: -7px;
     transform: translate(-50%,-100%);
     white-space: nowrap;
-    font-size: 11px;
+    font-size: 12px;
     background: var(--ink);
     color: var(--bg);
     border-radius: 6px;
@@ -835,7 +859,7 @@
 /* Modal */
   .action:hover {
     background: var(--accent);
-    color: #fff;
+    color: var(--bg);
     transform: translateY(-1px);
   }
 
@@ -940,7 +964,7 @@
   }
 
   .dark .panel-actions .action.primary:hover {
-    background: #31888c;
+    background: #23676b;
     color: #fff;
   }
 
@@ -1033,7 +1057,7 @@
   }
 
   .book-spine:nth-child(2) {
-    background: #b77c56;
+    background: #8b552f;
     top: 67px;
     left: 23px;
     transform: rotate(5deg);
@@ -1109,10 +1133,10 @@
   }
 
   .journal-kicker {
-    font: 700 10px ui-monospace,monospace;
+    font: 700 12px ui-monospace,monospace;
     text-transform: uppercase;
     letter-spacing: .15em;
-    opacity: .7;
+    opacity: 1;
     font-family: var(--font-mono);
   }
 
@@ -1218,14 +1242,14 @@
   }
 
   .field-number {
-    font: 500 10px/1.4 var(--font-mono);
+    font: 500 12px/1.4 var(--font-mono);
     letter-spacing: .04em;
     color: var(--accent);
     white-space: nowrap;
   }
 
   .detail-index {
-    font: 500 10px/1.4 var(--font-mono);
+    font: 500 12px/1.4 var(--font-mono);
     letter-spacing: .04em;
     color: var(--accent);
     white-space: nowrap;
@@ -1295,7 +1319,7 @@
     border-radius: 20px;
     background: var(--surface);
     color: var(--muted);
-    font: 500 11px var(--font-mono);
+    font: 500 12px var(--font-mono);
     cursor: pointer;
     transition: color .2s,border-color .2s,background .2s,transform .2s;
   }
@@ -1340,7 +1364,7 @@
     border-radius: 8px;
     background: color-mix(in srgb,var(--surface) 86%,var(--accent) 14%);
     color: var(--accent);
-    font: 600 11px var(--font-body);
+    font: 600 12px var(--font-body);
     text-decoration: none;
     transition: background .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s;
   }
@@ -1398,7 +1422,7 @@
     border-radius: 5px;
     background: color-mix(in srgb,var(--surface) 82%,var(--accent) 12%);
     color: var(--accent);
-    font: 500 9px/1.4 var(--font-mono);
+    font: 500 12px/1.4 var(--font-mono);
     letter-spacing: .055em;
   }
 
@@ -1427,7 +1451,7 @@
     border-radius: 7px;
     background: color-mix(in srgb,var(--surface) 86%,var(--accent) 14%);
     color: var(--accent);
-    font: 600 11px var(--font-body);
+    font: 600 12px var(--font-body);
     text-decoration: none;
     transition: background .2s,border-color .2s,color .2s,transform .2s;
   }
@@ -1436,7 +1460,7 @@
     transform: translateY(-1px);
     border-color: var(--accent);
     background: var(--accent);
-    color: #fff;
+    color: var(--bg);
   }
 
   .credential-footer {
@@ -1448,13 +1472,13 @@
     padding: 10px 12px;
     border-top: 1px solid var(--line);
     color: var(--muted);
-    font: 11px/1.55 var(--font-body);
+    font: 12px/1.55 var(--font-body);
   }
 
   .credential-footer span {
     margin-right: 3px;
     color: var(--accent);
-    font: 500 9px var(--font-mono);
+    font: 500 12px var(--font-mono);
     letter-spacing: .06em;
   }
 
@@ -1491,7 +1515,7 @@
   }
 
   .dark .credential-card a:hover {
-    background: #287a80;
+    background: #23676b;
     color: #fff;
     border-color: #75c9c9;
   }
@@ -1549,7 +1573,7 @@
     border-radius: 6px;
     background: color-mix(in srgb,var(--surface) 88%,var(--accent) 12%);
     color: var(--accent);
-    font: 500 10px var(--font-mono);
+    font: 500 12px var(--font-mono);
     white-space: nowrap;
   }
 
@@ -1578,7 +1602,7 @@
     border-radius: 7px;
     background: transparent;
     color: var(--muted);
-    font: 600 11px var(--font-body);
+    font: 600 12px var(--font-body);
     white-space: nowrap;
     cursor: pointer;
     transition: background .18s,border-color .18s,color .18s;
@@ -1604,7 +1628,7 @@
     border: 1px solid var(--line);
     border-radius: 7px;
     background: var(--surface);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--muted);
     cursor: pointer;
     white-space: nowrap;
@@ -1626,7 +1650,7 @@
     border-radius: 7px;
     background: var(--surface);
     color: var(--ink);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
@@ -1640,7 +1664,7 @@
     min-height: 22px;
     padding: 4px 2px;
     color: var(--green);
-    font: 11px var(--font-body);
+    font: 12px var(--font-body);
   }
 
   .vcs-edit-tools {
@@ -1656,7 +1680,7 @@
     border-radius: 6px;
     background: var(--surface);
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
     cursor: pointer;
   }
 
@@ -1696,7 +1720,7 @@
   }
 
   .ruler-label {
-    font: 500 9px var(--font-mono);
+    font: 500 12px var(--font-mono);
     letter-spacing: .08em;
   }
 
@@ -1706,7 +1730,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 4px;
-    font: 10px var(--font-mono);
+    font: 12px var(--font-mono);
   }
 
   .nle-track {
@@ -1727,7 +1751,7 @@
     align-items: center;
     gap: 7px;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -1741,7 +1765,7 @@
     border-radius: 5px;
     background: var(--surface);
     color: var(--accent);
-    font: 600 10px var(--font-mono);
+    font: 600 12px var(--font-mono);
   }
 
   .track-lane {
@@ -1793,15 +1817,23 @@
     background: linear-gradient(130deg,#77828a,#5b6973);
     border: 1px solid #9ba7ad;
     color: #f6f8f8;
-    opacity: .82;
+    opacity: 1;
   }
 
   .diff-off .clip-name b {
     visibility: hidden;
   }
 
+  .clip-added {
+    color: #071a10;
+  }
+
+  .clip-moved {
+    color: #050f1b;
+  }
+
   .diff-stats.is-muted {
-    opacity: .38;
+    display: none;
   }
 
   .audio-clip {
@@ -1856,7 +1888,7 @@
     border-radius: 7px;
     background: var(--paper);
     color: var(--muted);
-    font: 500 10px var(--font-mono);
+    font: 500 12px var(--font-mono);
   }
 
   .diff-stats b {
@@ -1865,19 +1897,19 @@
   }
 
   .diff-stats span:nth-child(1) b {
-    color: #4d9a64;
+    color: var(--diff-added);
   }
 
   .diff-stats span:nth-child(2) b {
-    color: #c65f65;
+    color: var(--diff-removed);
   }
 
   .diff-stats span:nth-child(3) b {
-    color: #be8730;
+    color: var(--diff-trimmed);
   }
 
   .diff-stats span:nth-child(4) b {
-    color: #5082b2;
+    color: var(--diff-moved);
   }
 
   .ai-changelog {
@@ -1897,13 +1929,13 @@
 
   .ai-kicker {
     color: var(--accent);
-    font: 600 10px var(--font-mono);
+    font: 600 12px var(--font-mono);
     letter-spacing: .1em;
   }
 
   .ai-version {
     color: var(--muted);
-    font: 10px var(--font-mono);
+    font: 12px var(--font-mono);
   }
 
   .ai-changelog p {
@@ -1972,7 +2004,7 @@
 
   :where(main.page) .window {
     left: 7%;
-    width: 19%;
+    width: 17%;
   }
 
   :where(main.page) .profile:hover {
@@ -1982,7 +2014,7 @@
   :where(main.page) .profile {
     width: 340px;
     transform: translate(-50%,-45%);
-    top: 47%;
+    top: 44%;
   }
 
   :where(main.page) .monitor {
@@ -2001,10 +2033,14 @@
   :where(main.page) .keyboard {
     bottom: 3%;
   }
+
+  :where(main.page) .mug {
+    bottom: 1%;
+  }
 }
 
 @media (max-width: 760px) {
-  body.dark > main.page .desk-scene {
+  html.dark body > main.page .desk-scene {
     background: none;
     box-shadow: none;
   }
@@ -2062,7 +2098,7 @@
     height: 95px;
   }
 
-  body.dark > main.page .desk-top {
+  html.dark body > main.page .desk-top {
     background: linear-gradient(165deg,#503923,#302014);
   }
 
@@ -2091,6 +2127,13 @@
     border-color: var(--accent);
   }
 
+  :where(body > main.page) :is(.mobile-tools) button #mobileThemeText {
+    display: block;
+    margin: 0;
+    color: var(--ink);
+    font-size: 12px;
+  }
+
   :where(body > main.page) :is(.mobile-tools) button span {
     display: block;
     font-size: 19px;
@@ -2098,7 +2141,7 @@
     color: var(--accent);
   }
 
-  body.dark > main.page .objects:after {
+  html.dark body > main.page .objects:after {
     background: #543e2a;
   }
 
@@ -2172,9 +2215,9 @@
 
   :where(body > main.page) :is(.mobile-tools) {
     display: grid;
-    gap: 9px;
+    gap: 6px;
     order: 2;
-    grid-template-columns: repeat(3,1fr);
+    grid-template-columns: repeat(5,minmax(0,1fr));
   }
 
   :where(body > main.page) :is(.mobile-tools) button {
@@ -2186,9 +2229,14 @@
     box-shadow: 0 3px 12px #0000000a;
     transition: transform .18s,box-shadow .18s,border-color .18s;
     min-height: 68px;
+    min-width: 0;
+    width: 100%;
+    padding: 8px 3px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
   }
 
-  body.dark > main.page .objects {
+  html.dark body > main.page .objects {
     background: radial-gradient(ellipse at 94% 62%,#f1bd7030,transparent 35%),linear-gradient(180deg,#0d1727 0 44%,#172235 44%,#111a29 49%,var(--desk) 49%);
   }
 
@@ -2277,7 +2325,7 @@
   :where(#panel) .version-button {
     flex: 1;
     min-width: max-content;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   :where(#panel) .vcs-restore-top {
@@ -2304,7 +2352,7 @@
 
   :where(#panel) .track-name {
     gap: 5px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   :where(#panel) .track-name b {
@@ -2316,7 +2364,7 @@
   }
 
   :where(#panel) .vcs-tech span {
-    font-size: 9px;
+    font-size: 12px;
     padding: 5px 7px;
   }
 }
@@ -2345,7 +2393,7 @@
     min-height: 65px;
     display: block;
     padding: 9px 7px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   :where(#panel) .field-number {
@@ -2374,7 +2422,7 @@
 
   :where(#panel) .focus-pill {
     padding: 7px 9px;
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 
@@ -2405,7 +2453,7 @@
   }
 
   :where(html body > main.page) .work {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   :where(html body > main.page) .objects {
@@ -2434,7 +2482,7 @@
 
   :where(html body > main.page) .objects .mug {
     right: 17%;
-    width: 39px;
+    width: 44px;
   }
 
   :where(html body > main.page) .objects .plant {
@@ -2444,6 +2492,7 @@
 
   :where(html body > main.page) .objects .trophy {
     width: 34px;
+    min-width: 44px;
     height: 49px;
   }
 
@@ -2459,7 +2508,7 @@
   }
 
   :where(html body > main.page) :is(.brand) {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   :where(html body > main.page) :is(.theme-toggle) {
@@ -2479,7 +2528,44 @@
   }
 
   :where(html body > main.page) :is(.mobile-tools) button {
-    font-size: 11px;
+    font-size: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .theme-toggle,
+  .mobile-tools button,
+  .links a,
+  .links .action,
+  .close,
+  .version-button,
+  .diff-switch,
+  .vcs-restore-top,
+  .vcs-edit-tools button,
+  .panel-actions .action,
+  .field-tab,
+  .focus-pill,
+  .paper-links a,
+  .credential-card a {
+    min-height: 44px;
+  }
+
+  .obj {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .track-lane {
+    height: 54px;
+  }
+
+  .timeline-clip {
+    min-height: 44px;
+  }
+
+  .close {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -2493,25 +2579,27 @@
   }
 }
 </style></head>
-<body><main class="page"><header class="topbar"><div class="brand">Farin's Desk &nbsp; / &nbsp; Interactive identity</div><button id="themeToggle" class="theme-toggle" aria-label="Switch color theme"><span id="themeIcon" aria-hidden="true"></span><span id="themeText">Light mode</span></button></header><section class="intro"><div><h1>A little corner of my workday.</h1><p>Explore the objects to get to know how I think and build.</p></div></section>
+<body><main class="page"><header class="topbar"><div class="brand">Farin's Desk &nbsp; / &nbsp; Interactive identity</div><button id="themeToggle" class="theme-toggle" aria-label="Dark mode"><span id="themeIcon" aria-hidden="true"></span><span id="themeText">Dark mode</span></button></header><section class="intro"><div><h1>A little corner of my workday.</h1><p>Explore the objects to get to know how I think and build.</p></div></section>
 <section class="desk-scene" aria-label="Illustrated developer workspace"><div class="window" aria-hidden="true"><span class="sunmoon"></span><span class="cloud"></span></div><div class="desk-top" aria-hidden="true"></div>
-<article class="profile"><div class="avatar" aria-label="FA monogram">FA</div><h2>Farin Attar</h2><p class="role">Software Engineer · AI &amp; Full Stack</p><p class="location">⌖ &nbsp; Pune, Maharashtra, India</p><div class="skills"><span class="skill">Python</span><span class="skill">JavaScript</span><span class="skill">SQL</span></div><p class="tagline">“I build intelligent systems and make sure they work.”</p><div class="links"><a href="https://github.com/FARINATTAR" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://linkedin.com/in/farinattar" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><button class="action primary" data-panel="vcs">Try VideoVCS</button></div><div class="work"><strong>Now</strong> · Software Automation Engineer Intern, Capgemini<br><strong>Previously</strong> · Software Engineering Intern, Amdocs</div></article>
+<article class="profile"><div class="avatar" role="img" aria-label="FA monogram">FA</div><h2>Farin Attar</h2><p class="role">Software Engineer · AI &amp; Full Stack</p><p class="location">⌖ &nbsp; Pune, Maharashtra, India</p><div class="skills"><span class="skill">Python</span><span class="skill">JavaScript</span><span class="skill">SQL</span></div><p class="tagline">“I build intelligent systems and make sure they work.”</p><div class="links"><a href="https://github.com/FARINATTAR" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://linkedin.com/in/farinattar" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><button class="action primary" data-panel="vcs">Try VideoVCS</button></div><div class="work"><strong>Now</strong> · Software Automation Engineer Intern, Capgemini<br><strong>Previously</strong> · Software Engineering Intern, Amdocs</div></article>
 <div class="objects" aria-label="Interactive desk objects">
-<button class="obj monitor" data-panel="vcs" aria-label="Open VideoVCS interactive demo" title="Open VideoVCS"><span class="hit-label">Try VideoVCS</span><svg viewBox="0 0 200 145" role="img" aria-hidden="true"><rect x="8" y="5" width="184" height="111" rx="8" fill="#34434a"/><rect x="15" y="12" width="170" height="96" rx="3" fill="#c9d7d3"/><rect x="22" y="19" width="156" height="82" rx="2" fill="#e8eee8"/><rect x="22" y="19" width="156" height="13" fill="#607a7d"/><circle cx="30" cy="25" r="2" fill="#efc283"/><rect x="31" y="40" width="55" height="49" rx="3" fill="#91a89c"/><path d="M31 79l17-21 12 14 10-12 16 20z" fill="#d3b987"/><rect x="95" y="41" width="71" height="6" rx="3" fill="#809397"/><rect x="95" y="53" width="62" height="4" rx="2" fill="#bbc7c1"/><rect x="95" y="64" width="68" height="4" rx="2" fill="#bbc7c1"/><rect x="95" y="76" width="46" height="4" rx="2" fill="#bbc7c1"/><path d="M77 116h47l12 18H65z" fill="#718087"/><rect x="57" y="133" width="86" height="6" rx="3" fill="#56676b"/></svg></button>
-<button class="obj lamp" id="lampToggle" aria-label="Toggle desk lamp and color theme" title="Toggle theme with desk lamp"><span class="hit-label">Switch theme</span><svg viewBox="0 0 145 170" role="img" aria-hidden="true"><path d="M84 30L56 81" stroke="#35464a" stroke-width="8" stroke-linecap="round"/><path d="M80 28l16 9" stroke="#35464a" stroke-width="7" stroke-linecap="round"/><path d="M48 74Q75 57 99 76L87 101H58z" fill="#e2b46f" stroke="#80603e" stroke-width="2"/><path d="M73 101v40M55 142h39" stroke="#35464a" stroke-width="7" stroke-linecap="round"/><path d="M62 145h25" stroke="#657577" stroke-width="3"/></svg></button>
-<button class="obj plant" data-panel="about" aria-label="Read a short personal introduction" title="About me"><span class="hit-label">A little about me</span><svg viewBox="0 0 100 145" role="img" aria-hidden="true"><path d="M48 100Q20 67 26 42q24 7 27 38 2-43 30-54 8 36-24 57 25-20 36-8-8 29-43 31z" fill="#58836a"/><path d="M51 104Q44 64 29 49M52 101Q63 56 79 31M53 103q17-23 36-21" fill="none" stroke="#adc49a" stroke-width="2"/><path d="M29 105h48l-7 34H37z" fill="#c87958"/><path d="M27 104h52v8H27z" fill="#e29a70"/></svg></button>
-<button class="obj mug" data-panel="about" aria-label="Read a short personal introduction" title="About me"><span class="hit-label">Coffee &amp; curiosity</span><svg viewBox="0 0 85 100" role="img" aria-hidden="true"><path d="M19 37h44v45q-22 11-44 0z" fill="#f3ead9" stroke="#9a8063" stroke-width="2"/><path d="M63 47h10q12 19-10 24" fill="none" stroke="#9a8063" stroke-width="6"/><path d="M27 49h28v23H27z" fill="#6d5141"/><path d="M28 31q-6-8 0-14m15 13q-6-9 0-16m14 17q-6-8 0-13" fill="none" stroke="#fff8e9" stroke-width="2" opacity=".7"/></svg></button>
-<button class="obj books" data-panel="research" aria-label="Open research projects" title="Research projects"><span class="hit-label">Research notes</span><svg viewBox="0 0 120 70" role="img" aria-hidden="true"><path d="M7 34h92v25H7z" fill="#526a70"/><path d="M12 38h82v14H12z" fill="#718988"/><path d="M18 9h91v22H18z" fill="#c58b5b"/><path d="M25 13h78v12H25z" fill="#dfae78"/><path d="M30 4h73v6H30z" fill="#e4d1ac"/><path d="M15 60h88v7H15z" fill="#dfcda7"/></svg></button>
-<button class="obj trophy" data-panel="awards" aria-label="Open achievements" title="Achievements"><span class="hit-label">A few milestones</span><svg viewBox="0 0 75 105" role="img" aria-hidden="true"><path d="M21 8h34v21q0 22-17 25Q21 51 21 29z" fill="#d3a24f"/><path d="M21 15H8q0 24 20 25M55 15h12q0 24-20 25" fill="none" stroke="#c18c3f" stroke-width="7"/><path d="M34 52h9v21h-9z" fill="#af8244"/><path d="M24 73h30v7H24zM19 82h40v8H19z" fill="#d3a24f"/><path d="M38 15l3 7h7l-6 5 2 7-6-4-6 4 2-7-6-5h7z" fill="#fff0bf"/></svg></button>
-<button class="obj keyboard" data-panel="vcs" aria-label="Open VideoVCS interactive demo" title="Open VideoVCS"><span class="hit-label">Open VideoVCS</span><svg viewBox="0 0 190 65" role="img" aria-hidden="true"><path d="M7 5h176l-9 51H15z" fill="#414d51"/><path d="M14 11h162l-2 5H15z" fill="#869397"/><g fill="#bdc3b8"><path d="M17 20h16v7H16zm21 0h16v7H37zm21 0h16v7H58zm21 0h16v7H79zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h12v7h-12zM15 31h18v7H14zm23 0h16v7H37zm21 0h16v7H58zm21 0h16v7H79zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h16v7h-16zm-81 11h84v7H57z"/></g></svg></button>
-</div><div class="mobile-tools" aria-label="Explore desk"><button data-panel="vcs"><span>▣</span>VideoVCS</button><button data-panel="research"><span>▤</span>Research</button><button data-panel="awards"><span>♜</span>Milestones</button><button data-panel="about"><span>☕</span>About Farin</button><button id="mobileTheme"><span>☼</span>Theme</button><button data-panel="vcs"><span>⌨</span>Try the demo</button></div></section></main>
-<div class="detail-panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><section class="dialog"><div class="dialog-head"><div><h2 id="panelTitle">VideoVCS</h2><p id="panelSub">A version history for video edits.</p></div><button class="close" aria-label="Close panel">×</button></div><div id="panelBody"></div></section></div>
+<button class="obj monitor" data-panel="vcs" aria-label="Open VideoVCS interactive demo" title="Open VideoVCS"><span class="hit-label">Try VideoVCS</span><svg viewBox="0 0 200 145" aria-hidden="true"><rect x="8" y="5" width="184" height="111" rx="8" fill="#34434a"/><rect x="15" y="12" width="170" height="96" rx="3" fill="#c9d7d3"/><rect x="22" y="19" width="156" height="82" rx="2" fill="#e8eee8"/><rect x="22" y="19" width="156" height="13" fill="#607a7d"/><circle cx="30" cy="25" r="2" fill="#efc283"/><rect x="31" y="40" width="55" height="49" rx="3" fill="#91a89c"/><path d="M31 79l17-21 12 14 10-12 16 20z" fill="#d3b987"/><rect x="95" y="41" width="71" height="6" rx="3" fill="#809397"/><rect x="95" y="53" width="62" height="4" rx="2" fill="#bbc7c1"/><rect x="95" y="64" width="68" height="4" rx="2" fill="#bbc7c1"/><rect x="95" y="76" width="46" height="4" rx="2" fill="#bbc7c1"/><path d="M77 116h47l12 18H65z" fill="#718087"/><rect x="57" y="133" width="86" height="6" rx="3" fill="#56676b"/></svg></button>
+<button class="obj lamp" id="lampToggle" aria-label="Toggle desk lamp and color theme" title="Toggle theme with desk lamp"><span class="hit-label">Switch theme</span><svg viewBox="0 0 145 170" aria-hidden="true"><path d="M84 30L56 81" stroke="#35464a" stroke-width="8" stroke-linecap="round"/><path d="M80 28l16 9" stroke="#35464a" stroke-width="7" stroke-linecap="round"/><path d="M48 74Q75 57 99 76L87 101H58z" fill="#e2b46f" stroke="#80603e" stroke-width="2"/><path d="M73 101v40M55 142h39" stroke="#35464a" stroke-width="7" stroke-linecap="round"/><path d="M62 145h25" stroke="#657577" stroke-width="3"/></svg></button>
+<button class="obj plant" data-panel="about" aria-label="Read a short personal introduction" title="About me"><span class="hit-label">A little about me</span><svg viewBox="0 0 100 145" aria-hidden="true"><path d="M48 100Q20 67 26 42q24 7 27 38 2-43 30-54 8 36-24 57 25-20 36-8-8 29-43 31z" fill="#58836a"/><path d="M51 104Q44 64 29 49M52 101Q63 56 79 31M53 103q17-23 36-21" fill="none" stroke="#adc49a" stroke-width="2"/><path d="M29 105h48l-7 34H37z" fill="#c87958"/><path d="M27 104h52v8H27z" fill="#e29a70"/></svg></button>
+<button class="obj mug" data-panel="about" aria-label="Read a short personal introduction" title="About me"><span class="hit-label">Coffee &amp; curiosity</span><svg viewBox="0 0 85 100" aria-hidden="true"><path d="M19 37h44v45q-22 11-44 0z" fill="#f3ead9" stroke="#9a8063" stroke-width="2"/><path d="M63 47h10q12 19-10 24" fill="none" stroke="#9a8063" stroke-width="6"/><path d="M27 49h28v23H27z" fill="#6d5141"/><path d="M28 31q-6-8 0-14m15 13q-6-9 0-16m14 17q-6-8 0-13" fill="none" stroke="#fff8e9" stroke-width="2" opacity=".7"/></svg></button>
+<button class="obj books" data-panel="research" aria-label="Open research projects" title="Research projects"><span class="hit-label">Research notes</span><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M7 34h92v25H7z" fill="#526a70"/><path d="M12 38h82v14H12z" fill="#718988"/><path d="M18 9h91v22H18z" fill="#c58b5b"/><path d="M25 13h78v12H25z" fill="#dfae78"/><path d="M30 4h73v6H30z" fill="#e4d1ac"/><path d="M15 60h88v7H15z" fill="#dfcda7"/></svg></button>
+<button class="obj trophy" data-panel="awards" aria-label="Open achievements" title="Achievements"><span class="hit-label">A few milestones</span><svg viewBox="0 0 75 105" aria-hidden="true"><path d="M21 8h34v21q0 22-17 25Q21 51 21 29z" fill="#d3a24f"/><path d="M21 15H8q0 24 20 25M55 15h12q0 24-20 25" fill="none" stroke="#c18c3f" stroke-width="7"/><path d="M34 52h9v21h-9z" fill="#af8244"/><path d="M24 73h30v7H24zM19 82h40v8H19z" fill="#d3a24f"/><path d="M38 15l3 7h7l-6 5 2 7-6-4-6 4 2-7-6-5h7z" fill="#fff0bf"/></svg></button>
+<button class="obj keyboard" data-panel="vcs" aria-label="Open VideoVCS interactive demo" title="Open VideoVCS"><span class="hit-label">Open VideoVCS</span><svg viewBox="0 0 190 65" aria-hidden="true"><path d="M7 5h176l-9 51H15z" fill="#414d51"/><path d="M14 11h162l-2 5H15z" fill="#869397"/><g fill="#bdc3b8"><path d="M17 20h16v7H16zm21 0h16v7H37zm21 0h16v7H58zm21 0h16v7H79zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h12v7h-12zM15 31h18v7H14zm23 0h16v7H37zm21 0h16v7H58zm21 0h16v7H79zm21 0h16v7h-16zm21 0h16v7h-16zm21 0h16v7h-16zm-81 11h84v7H57z"/></g></svg></button>
+</div><div class="mobile-tools" aria-label="Explore desk"><button data-panel="vcs"><span>▣</span>VideoVCS</button><button data-panel="research"><span>▤</span>Research</button><button data-panel="awards"><span>♜</span>Milestones</button><button data-panel="about"><span>☕</span>About</button><button id="mobileTheme" aria-label="Dark mode"><span id="mobileThemeIcon" aria-hidden="true">☾</span><span id="mobileThemeText">Dark mode</span></button></div></section></main>
+<div class="detail-panel" id="panel" role="dialog" aria-modal="true" aria-hidden="true" inert aria-labelledby="panelTitle"><section class="dialog" tabindex="-1"><div class="dialog-head"><div><h2 id="panelTitle">VideoVCS</h2><p id="panelSub">A version history for video edits.</p></div><button class="close" aria-label="Close panel">×</button></div><div id="panelBody"></div></section></div>
 <script>
 (()=>{
   'use strict';
   // Theme persistence and synchronized controls.
-  const body=document.body,themeToggle=document.getElementById('themeToggle'),themeText=document.getElementById('themeText'),panel=document.getElementById('panel'),panelTitle=document.getElementById('panelTitle'),panelSub=document.getElementById('panelSub'),panelBody=document.getElementById('panelBody');
+  const body=document.body,root=document.documentElement,themeToggle=document.getElementById('themeToggle'),themeText=document.getElementById('themeText'),mobileTheme=document.getElementById('mobileTheme'),mobileThemeText=document.getElementById('mobileThemeText'),panel=document.getElementById('panel'),panelTitle=document.getElementById('panelTitle'),panelSub=document.getElementById('panelSub'),panelBody=document.getElementById('panelBody');
   let previousFocus=null;
+  let previousBodyOverflow='';
+  let previousPageInert=false;
   // Read and write the selected theme when browser storage is available.
   function savedTheme(){
     try{
@@ -2528,18 +2616,24 @@
   }
   function applyTheme(theme,persist=true){
     const dark=theme==='dark',icon=dark?'<svg viewBox="0 0 24 24"><path d="M20.4 15.2A8.4 8.4 0 0 1 8.8 3.6 8.7 8.7 0 1 0 20.4 15.2Z"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>';
-    body.classList.toggle('dark',dark);
-    themeText.textContent=dark?'Dark mode':'Light mode';
-    themeToggle.setAttribute('aria-label',`Switch to ${dark?'light':'dark'} mode`);
+    root.classList.toggle('dark',dark);
+    const actionLabel=dark?'Light mode':'Dark mode';
+    themeText.textContent=actionLabel;
+    mobileThemeText.textContent=actionLabel;
+    themeToggle.setAttribute('aria-label',actionLabel);
+    mobileTheme.setAttribute('aria-label',actionLabel);
     document.getElementById('themeIcon').innerHTML=icon;
-    document.querySelector('#mobileTheme span').innerHTML=icon;
+    document.getElementById('mobileThemeIcon').innerHTML=icon;
     document.getElementById('themeColor').content=dark?'#0b101b':'#f3eee4';
     if(persist)storeTheme(theme)
   }
-  const initial=savedTheme()||((window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');
+  const storedTheme=savedTheme();
+  const initial=storedTheme==='dark'||storedTheme==='light'
+    ? storedTheme
+    : ((window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');
   applyTheme(initial,false);
   function toggleTheme(){
-    applyTheme(body.classList.contains('dark')?'light':'dark')
+    applyTheme(root.classList.contains('dark')?'light':'dark')
   }
   themeToggle.addEventListener('click',toggleTheme);
   document.getElementById('lampToggle').addEventListener('click',toggleTheme);
@@ -2892,7 +2986,15 @@
     title:'Milestones',sub:'Credentials, recognition and continued learning.',html:`<section class="credential-grid" aria-label="Credentials and achievements"><article class="credential-card credential-featured"><span class="credential-tag">ANTHROPIC · CERTIFIED</span><h3>Claude Certified Developer — Foundations</h3><p>Certified in LLM application design, prompt engineering, tool use, and agentic workflows.</p></article><article class="credential-card"><span class="credential-tag">2ND RUNNER-UP · 2026</span><h3>Ignition HackVerse 2026</h3><p>Intelligent Systems track (400+ participants, ₹1.8L prize pool) for SussedOut — Zero Trust behavioral anomaly detection.</p><a href="https://github.com/FARINATTAR/Straw-Hat-Coders" target="_blank" rel="noopener noreferrer">View SussedOut ↗</a></article><article class="credential-card"><span class="credential-tag">FINALIST · TOP 50</span><h3>NES Innovation Awards 2026</h3><p>Selected in the Top 50 out of 6,000+ ideas across 1,000+ colleges and 32,000+ students.</p></article><article class="credential-card"><span class="credential-tag">SCHOLAR · JUL 2024</span><h3>Lila Poonawala Foundation</h3><p>LPF Scholar — completed the Amdocs Corporate Employability Program.</p></article></section><p class="credential-footer"><span>ALSO CERTIFIED IN</span> GenAI Solutions with Azure OpenAI <i>·</i> Docker &amp; Kubernetes <i>·</i> Amdocs Turbo Charging I &amp; II</p>`
   };
   function openPanel(name,source){
+    if(name!=='vcs'&&!Object.prototype.hasOwnProperty.call(panels,name))return;
     previousFocus=document.activeElement;
+    const page=document.querySelector('.page');
+    previousBodyOverflow=body.style.overflow;
+    previousPageInert=page.inert;
+    body.style.overflow='hidden';
+    page.inert=true;
+    panel.inert=false;
+    panel.setAttribute('aria-hidden','false');
     panel.classList.add('open');
     if(name==='vcs'){
       panelTitle.textContent='VideoVCS';
@@ -2914,7 +3016,12 @@
     panel.querySelector('.close').focus()
   }
   function closePanel(){
+    if(!panel.classList.contains('open'))return;
     panel.classList.remove('open');
+    panel.setAttribute('aria-hidden','true');
+    panel.inert=true;
+    body.style.overflow=previousBodyOverflow;
+    document.querySelector('.page').inert=previousPageInert;
     if(previousFocus&&previousFocus.focus)previousFocus.focus()
   }
   document.querySelectorAll('[data-panel]').forEach(el=>el.addEventListener('click',()=>openPanel(el.dataset.panel,el)));
@@ -2923,7 +3030,30 @@
     if(e.target===panel)closePanel()
   });
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&panel.classList.contains('open'))closePanel()
+    if(!panel.classList.contains('open'))return;
+    if(e.key==='Escape'){
+      closePanel();
+      return
+    }
+    if(e.key!=='Tab')return;
+    const focusable=[...panel.querySelectorAll('.dialog a[href],.dialog button:not(:disabled),.dialog input:not(:disabled),.dialog select:not(:disabled),.dialog textarea:not(:disabled),.dialog [tabindex]:not([tabindex="-1"])')]
+      .filter(element=>element.getClientRects().length>0);
+    if(!focusable.length){
+      e.preventDefault();
+      panel.querySelector('.dialog').focus();
+      return
+    }
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(!focusable.includes(document.activeElement)){
+      e.preventDefault();
+      (e.shiftKey?last:first).focus()
+    } else if(e.shiftKey&&document.activeElement===first){
+      e.preventDefault();
+      last.focus()
+    } else if(!e.shiftKey&&document.activeElement===last){
+      e.preventDefault();
+      first.focus()
+    }
   });
 })();
 </script></body></html>
